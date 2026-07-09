@@ -1,0 +1,22 @@
+cd /opt/agent-v2
+cp .env.example .env
+nano .env
+
+# === LLM 配置（你用啥就开啥，不通的注释掉）===
+AGENT_LLM_PROVIDER=dashscope
+AGENT_DASHSCOPE_API_KEY=sk-你自己的通义千问key
+
+# AGENT_LLM_PROVIDER=volcengine
+# AGENT_ARK_API_KEY=你自己的火山ark key
+
+# === 数据库（我给你统一密码，不用自己想）===
+AGENT_POSTGRES_URL=postgresql://agent:agent123456@postgres:5432/agent_db
+
+# === Redis ===
+AGENT_REDIS_URL=redis://redis:6379/0
+
+# === JWT 密钥（我直接给你生成好的）===
+AGENT_JWT_SECRET=7a8f2d901c32b4e56f70891a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p7q8r9s0t1u2v3w4x5y6z7
+NEXTAUTH_SECRET=8b9d0e1f2a3s4d5f6g7h8j9k0l1z2x3c4v5b6n7m8q9w0e1r2t3y4u5i6o7p8a9s0d1f2g3h4j5
+SALT=9c0e1d2f3a4s5d6f7g8h9j0k1l2m3n4b5v6c7x8z9q0w1e2r3t4y5u6i7o8p9a0s1d2f3g4h5j6k
+ENCRYPTION_KEY=0d1e2f3a4s5d6f7g8h9j0k1l2m3n4b5v6c7x8z9q0w1e2r3t4y5u6i7o8p9a0s1d2f3g4h5

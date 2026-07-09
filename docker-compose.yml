@@ -1,0 +1,96 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: ankane/pgvector:v0.5.1
+    container_name: agent-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: agent
+      POSTGRES_PASSWORD: agent_password
+      POSTGRES_DB: agent_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent -d agent_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: agent-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  agent-app:
+    build: .
+    container_name: agent-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      AGENT_ENV: production
+      AGENT_LOG_LEVEL: INFO
+      AGENT_POSTGRES_URL: postgresql://agent:agent_password@postgres:5432/agent_db
+      AGENT_REDIS_URL: redis://redis:6379/0
+      AGENT_JWT_SECRET: ${AGENT_JWT_SECRET:-change-me-in-production}
+      AGENT_DASHSCOPE_API_KEY: ${AGENT_DASHSCOPE_API_KEY:-}
+      AGENT_ARK_API_KEY: ${AGENT_ARK_API_KEY:-}
+      AGENT_LLM_PROVIDER: ${AGENT_LLM_PROVIDER:-mimo}
+      AGENT_MIMO_API_KEY: ${AGENT_MIMO_API_KEY:-}
+      AGENT_MIMO_BASE_URL: ${AGENT_MIMO_BASE_URL:-https://api.mimo.xiaomi.com/v1}
+      AGENT_MIMO_MODEL: ${AGENT_MIMO_MODEL:-mimo-v2.5}
+      AGENT_LANGFUSE_PUBLIC_KEY: ${AGENT_LANGFUSE_PUBLIC_KEY:-}
+      AGENT_LANGFUSE_SECRET_KEY: ${AGENT_LANGFUSE_SECRET_KEY:-}
+      AGENT_LANGFUSE_HOST: ${AGENT_LANGFUSE_HOST:-http://langfuse:3000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: agent-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - agent-app
+
+  # LangFuse self-hosted (optional - comment out if using cloud)
+  langfuse:
+    image: langfuse/langfuse:2
+    container_name: agent-langfuse
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://agent:agent_password@postgres:5432/agent_db
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-change-me-in-production-langfuse}
+      SALT: ${SALT:-change-me-in-production-salt}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-change-me-in-production-enc}
+      TELEMETRY_ENABLED: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:
